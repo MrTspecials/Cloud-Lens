@@ -112,9 +112,6 @@ cloudlens/
 - [Requirements](docs/requirements.md)
 - [AI usage log](docs/ai-usage-log.md)
 
-## AI Usage
-
-AI tools were used during development as required by the course. Every use is recorded in the [AI usage log](docs/ai-usage-log.md), including the prompt, the output, and what was changed or rejected.
 
 ## License
 
