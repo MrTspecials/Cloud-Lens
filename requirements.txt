@@ -2,3 +2,9 @@ fastapi
 uvicorn[standard]
 sqlalchemy
 psycopg[binary]
+pydantic[email]
+python-multipart
+bcrypt
+PyJWT
+pytest
+httpx

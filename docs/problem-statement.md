@@ -1,0 +1,3 @@
+CloudLens: AWS Cost Analyzer with AI Assistant
+
+Small teams and students often cannot tell why their cloud bill increased or which resources are wasting money, because billing data is large, technical and hard to read. CloudLens is a full-stack web application where users upload AWS cost data, view it on a dashboard, and receive automatic alerts for cost spikes and untagged resources. A RAG-based chatbot lets them ask questions about their bill in plain English, while an automated weekly report is sent through n8n. The system is containerized with Docker and deployed on AWS through a GitHub Actions CI/CD pipeline.
