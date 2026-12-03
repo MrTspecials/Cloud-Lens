@@ -1,16 +1,26 @@
-import os
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
-DATABASE_URL = os.environ["DATABASE_URL"]
-engine = create_engine(DATABASE_URL)
+from . import models  # noqa: F401  (registers the tables)
+from .database import Base, engine
+from .routers import admin, auth
 
-app = FastAPI(title="CloudLens")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)  # creates tables if missing
+    yield
+
+
+app = FastAPI(title="CloudLens", lifespan=lifespan)
+app.include_router(auth.router)
+app.include_router(admin.router)
 
 
 @app.get("/health")
 def health():
-    # Checks that the API is up AND can talk to the database
     with engine.connect() as conn:
         conn.execute(text("SELECT 1"))
     return {"status": "ok", "database": "connected"}
