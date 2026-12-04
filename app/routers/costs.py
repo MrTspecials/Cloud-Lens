@@ -1,12 +1,14 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from ..costs_parser import CsvError, parse_cost_csv
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import CostRecord, User
-from ..schemas import CostRecordOut, UploadResult
+from ..schemas import CostRecordOut, CostSummary, UploadResult
 
 router = APIRouter(prefix="/costs", tags=["costs"])
 
@@ -67,3 +69,58 @@ def delete_costs(
     result = db.execute(delete(CostRecord).where(CostRecord.user_id == user.id))
     db.commit()
     return {"deleted": result.rowcount}
+
+@router.get("/summary", response_model=CostSummary)
+def cost_summary(
+    date_from: date | None = None,
+    date_to: date | None = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    if date_from and date_to and date_from > date_to:
+        raise HTTPException(status_code=400, detail="date_from must not be after date_to")
+
+    filters = [CostRecord.user_id == user.id]
+    if date_from:
+        filters.append(CostRecord.usage_date >= date_from)
+    if date_to:
+        filters.append(CostRecord.usage_date <= date_to)
+
+    total, count, first, last = db.execute(
+        select(
+            func.coalesce(func.sum(CostRecord.cost), 0),
+            func.count(),
+            func.min(CostRecord.usage_date),
+            func.max(CostRecord.usage_date),
+        ).where(*filters)
+    ).one()
+
+    cost_sum = func.sum(CostRecord.cost)
+    by_service = db.execute(
+        select(CostRecord.service, cost_sum)
+        .where(*filters)
+        .group_by(CostRecord.service)
+        .order_by(cost_sum.desc())
+    ).all()
+
+    by_day = db.execute(
+        select(CostRecord.usage_date, cost_sum)
+        .where(*filters)
+        .group_by(CostRecord.usage_date)
+        .order_by(CostRecord.usage_date)
+    ).all()
+
+    tag = func.coalesce(CostRecord.project_tag, "untagged")
+    by_project = db.execute(
+        select(tag, cost_sum).where(*filters).group_by(tag).order_by(cost_sum.desc())
+    ).all()
+
+    return CostSummary(
+        total_cost=total,
+        record_count=count,
+        date_from=first,
+        date_to=last,
+        by_service=[{"service": s, "cost": c} for s, c in by_service],
+        by_day=[{"usage_date": d, "cost": c} for d, c in by_day],
+        by_project=[{"project_tag": t, "cost": c} for t, c in by_project],
+    )

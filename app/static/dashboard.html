@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudLens Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1f2933; }
+  header { background: #0b3d5c; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+  main { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+  .card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.1); margin-bottom: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .stats .card { margin: 0; }
+  .stats b { display: block; font-size: 1.5rem; margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+  .chart-box { height: 300px; }
+  input, button { padding: 8px 12px; margin: 4px; font-size: 1rem; }
+  button { background: #0b6fa4; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 6px; border-bottom: 1px solid #e4e7eb; }
+  .hidden { display: none; }
+  #msg { color: #b42318; }
+  #status { color: #067647; }
+</style>
+</head>
+<body>
+<header>
+  <strong>CloudLens</strong>
+  <button id="logoutBtn" class="hidden">Log out</button>
+</header>
+<main>
+  <p id="msg"></p>
+
+  <section id="loginBox" class="card">
+    <h2>Log in</h2>
+    <input id="email" type="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+    <button id="loginBtn">Log in</button>
+  </section>
+
+  <section id="appBox" class="hidden">
+    <div class="card">
+      <input id="file" type="file" accept=".csv">
+      <button id="uploadBtn">Upload CSV</button>
+      <span id="status"></span>
+      <br>
+      From <input id="from" type="date"> to <input id="to" type="date">
+      <button id="filterBtn">Apply</button>
+    </div>
+
+    <div class="stats">
+      <div class="card">Total cost<b id="total">-</b></div>
+      <div class="card">Records<b id="count">-</b></div>
+      <div class="card">Period<b id="period">-</b></div>
+    </div>
+
+    <div class="grid">
+      <div class="card"><h3>Cost by service</h3><div class="chart-box"><canvas id="byService"></canvas></div></div>
+      <div class="card"><h3>Cost per day</h3><div class="chart-box"><canvas id="byDay"></canvas></div></div>
+    </div>
+
+    <div class="card">
+      <h3>Cost by project tag</h3>
+      <table><thead><tr><th>Tag</th><th>Cost</th></tr></thead><tbody id="projectRows"></tbody></table>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const PALETTE = ["#0b6fa4", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6", "#14b8a6", "#6b7280"];
+const money = (v) => "$" + Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let token = sessionStorage.getItem("token");
+const charts = {};
+
+function showApp(loggedIn) {
+  $("loginBox").classList.toggle("hidden", loggedIn);
+  $("appBox").classList.toggle("hidden", !loggedIn);
+  $("logoutBtn").classList.toggle("hidden", !loggedIn);
+}
+
+function setMsg(text) { $("msg").textContent = text; }
+
+function logout() {
+  sessionStorage.removeItem("token");
+  token = null;
+  showApp(false);
+}
+
+function errorText(detail, fallback) {
+  if (!detail) return fallback;
+  if (typeof detail === "string") return detail;
+  return detail.map((d) => (typeof d === "string" ? d : d.msg)).join("; ");
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    ...options,
+    headers: { ...(options.headers || {}), Authorization: "Bearer " + token },
+  });
+  if (res.status === 401) {
+    logout();
+    throw new Error("Session expired, please log in again");
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(errorText(body.detail, res.statusText));
+  }
+  return res.json();
+}
+
+function drawChart(id, type, labels, values) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), {
+    type,
+    data: {
+      labels,
+      datasets: [{
+        data: values,
+        backgroundColor: type === "line" ? "#0b6fa4" : PALETTE,
+        borderColor: "#0b6fa4",
+        tension: 0.2,
+      }],
+    },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: type === "doughnut" } } },
+  });
+}
+
+function render(s) {
+  $("total").textContent = money(s.total_cost);
+  $("count").textContent = s.record_count;
+  $("period").textContent = s.date_from ? s.date_from + " to " + s.date_to : "No data";
+
+  drawChart("byService", "doughnut", s.by_service.map((x) => x.service), s.by_service.map((x) => Number(x.cost)));
+  drawChart("byDay", "line", s.by_day.map((x) => x.usage_date), s.by_day.map((x) => Number(x.cost)));
+
+  const tbody = $("projectRows");
+  tbody.replaceChildren();
+  for (const p of s.by_project) {
+    const tr = document.createElement("tr");
+    for (const value of [p.project_tag, money(p.cost)]) {
+      const td = document.createElement("td");
+      td.textContent = value;  // textContent, never innerHTML: CSV data is untrusted
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+}
+
+async function load() {
+  const params = new URLSearchParams();
+  if ($("from").value) params.set("date_from", $("from").value);
+  if ($("to").value) params.set("date_to", $("to").value);
+  try {
+    render(await api("/costs/summary?" + params));
+    setMsg("");
+  } catch (e) {
+    setMsg(e.message);
+  }
+}
+
+$("loginBtn").onclick = async () => {
+  const body = new URLSearchParams({ username: $("email").value, password: $("password").value });
+  const res = await fetch("/auth/login", { method: "POST", body });
+  if (!res.ok) { setMsg("Incorrect email or password"); return; }
+  token = (await res.json()).access_token;
+  sessionStorage.setItem("token", token);
+  setMsg("");
+  showApp(true);
+  load();
+};
+
+$("uploadBtn").onclick = async () => {
+  const file = $("file").files[0];
+  if (!file) { setMsg("Choose a CSV file first"); return; }
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    const r = await api("/costs/upload", { method: "POST", body: form });
+    $("status").textContent = r.rows_imported + " rows imported";
+    await load();
+  } catch (e) {
+    $("status").textContent = "";
+    setMsg(e.message);
+  }
+};
+
+$("filterBtn").onclick = load;
+$("logoutBtn").onclick = logout;
+
+if (token) { showApp(true); load(); }
+</script>
+</body>
+</html>

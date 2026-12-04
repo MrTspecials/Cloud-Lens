@@ -40,3 +40,27 @@ class CostRecordOut(BaseModel):
     resource_id: str
     cost: Decimal
     project_tag: str | None
+
+class ServiceCost(BaseModel):
+    service: str
+    cost: Decimal
+
+
+class DayCost(BaseModel):
+    usage_date: date
+    cost: Decimal
+
+
+class ProjectCost(BaseModel):
+    project_tag: str
+    cost: Decimal
+
+
+class CostSummary(BaseModel):
+    total_cost: Decimal
+    record_count: int
+    date_from: date | None
+    date_to: date | None
+    by_service: list[ServiceCost]
+    by_day: list[DayCost]
+    by_project: list[ProjectCost]
