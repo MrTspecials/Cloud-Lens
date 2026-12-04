@@ -5,7 +5,7 @@ from sqlalchemy import text
 
 from . import models  # noqa: F401  (registers the tables)
 from .database import Base, engine
-from .routers import admin, auth
+from .routers import admin, auth, costs
 
 
 @asynccontextmanager
@@ -17,6 +17,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="CloudLens", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(costs.router)
 
 
 @app.get("/health")
