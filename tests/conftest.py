@@ -34,3 +34,13 @@ def client():
     app.dependency_overrides[get_db] = override_get_db
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+@pytest.fixture()
+def auth_headers(client):
+    """Registers the first user (admin) and returns a ready-to-use auth header."""
+    creds = {"email": "owner@example.com", "password": "password123"}
+    client.post("/auth/register", json=creds)
+    token = client.post(
+        "/auth/login", data={"username": creds["email"], "password": creds["password"]}
+    ).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
