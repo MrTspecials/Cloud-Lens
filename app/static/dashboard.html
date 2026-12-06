@@ -64,6 +64,11 @@
       <h3>Cost by project tag</h3>
       <table><thead><tr><th>Tag</th><th>Cost</th></tr></thead><tbody id="projectRows"></tbody></table>
     </div>
+     
+    <div class="card">
+      <h3>Waste findings</h3>
+      <ul id="findings"></ul>
+    </div>
   </section>
 </main>
 
@@ -148,12 +153,29 @@ function render(s) {
   }
 }
 
+function renderFindings(data) {
+  const ul = $("findings");
+  ul.replaceChildren();
+  if (data.findings.length === 0) {
+    const li = document.createElement("li");
+    li.textContent = "No waste detected";
+    ul.appendChild(li);
+    return;
+  }
+  for (const f of data.findings) {
+    const li = document.createElement("li");
+    li.textContent = "[" + f.severity.toUpperCase() + "] " + f.message;
+    ul.appendChild(li);
+  }
+}
+
 async function load() {
   const params = new URLSearchParams();
   if ($("from").value) params.set("date_from", $("from").value);
   if ($("to").value) params.set("date_to", $("to").value);
   try {
     render(await api("/costs/summary?" + params));
+    renderFindings(await api("/insights/waste?" + params))
     setMsg("");
   } catch (e) {
     setMsg(e.message);
