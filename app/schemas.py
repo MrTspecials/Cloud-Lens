@@ -64,3 +64,23 @@ class CostSummary(BaseModel):
     by_service: list[ServiceCost]
     by_day: list[DayCost]
     by_project: list[ProjectCost]
+
+class Insight(BaseModel):
+    type: str
+    severity: str
+    resource_id: str | None
+    service: str
+    message: str
+    cost_impact: Decimal
+
+
+class InsightSummary(BaseModel):
+    total: int
+    high: int
+    medium: int
+    low: int
+
+
+class WasteReport(BaseModel):
+    summary: InsightSummary
+    findings: list[Insight]
