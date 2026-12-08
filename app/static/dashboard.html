@@ -69,6 +69,13 @@
       <h3>Waste findings</h3>
       <ul id="findings"></ul>
     </div>
+        <div class="card">
+      <h3>Ask CloudLens</h3>
+      <input id="question" placeholder="Why did my EC2 cost spike?" style="width:70%">
+      <button id="askBtn">Ask</button>
+      <p id="answer"></p>
+      <small id="sources"></small>
+    </div>
   </section>
 </main>
 
@@ -207,7 +214,28 @@ $("uploadBtn").onclick = async () => {
     setMsg(e.message);
   }
 };
-
+$("askBtn").onclick = async () => {
+  const question = $("question").value.trim();
+  if (question.length < 3) { setMsg("Type a question first"); return; }
+  $("askBtn").disabled = true;
+  $("answer").textContent = "Thinking...";
+  $("sources").textContent = "";
+  try {
+    const r = await api("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+    $("answer").textContent = r.answer;
+    $("sources").textContent = r.sources.length ? "Based on: " + r.sources.join("; ") : "";
+    setMsg("");
+  } catch (e) {
+    $("answer").textContent = "";
+    setMsg(e.message);
+  } finally {
+    $("askBtn").disabled = false;
+  }
+};
 $("filterBtn").onclick = load;
 $("logoutBtn").onclick = logout;
 
