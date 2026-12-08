@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 from . import models  # noqa: F401  (registers the tables)
 from .database import Base, engine
-from .routers import admin, auth, costs, insights
+from .routers import admin, auth, chat, costs, insights
 
 
 @asynccontextmanager
@@ -21,6 +21,7 @@ app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(costs.router)
 app.include_router(insights.router)
+app.include_router(chat.router)
 
 STATIC_DIR = Path(__file__).parent / "static"
 

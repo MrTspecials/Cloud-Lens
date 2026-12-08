@@ -84,3 +84,12 @@ class InsightSummary(BaseModel):
 class WasteReport(BaseModel):
     summary: InsightSummary
     findings: list[Insight]
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    ai_available: bool
+    sources: list[str]
