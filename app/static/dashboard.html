@@ -3,101 +3,258 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CloudLens Dashboard</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<title>CloudLens</title>
+<script src="/static/chart.umd.min.js"></script>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1f2933; }
-  header { background: #0b3d5c; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
-  main { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
-  .card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.1); margin-bottom: 16px; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px; }
-  .stats .card { margin: 0; }
-  .stats b { display: block; font-size: 1.5rem; margin-top: 4px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
-  .chart-box { height: 300px; }
-  input, button { padding: 8px 12px; margin: 4px; font-size: 1rem; }
-  button { background: #0b6fa4; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
-  table { width: 100%; border-collapse: collapse; }
-  td, th { text-align: left; padding: 6px; border-bottom: 1px solid #e4e7eb; }
-  .hidden { display: none; }
-  #msg { color: #b42318; }
-  #status { color: #067647; }
+:root{--bg:#f3f5fb;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--primary:#2563eb;--primary-2:#06b6d4;--high:#ef4444;--medium:#f59e0b;--low:#3b82f6;--ok:#10b981;--shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06)}
+[data-theme="dark"]{--bg:#0b1220;--card:#111a2e;--text:#e5e7eb;--muted:#94a3b8;--border:#1f2a44;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+.hidden{display:none!important}
+.muted{color:var(--muted)}.small{font-size:.85rem}.center{text-align:center}.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem}
+a{color:var(--primary)}
+.auth{min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#1e3a8a,#0891b2);padding:16px}
+.auth-card{background:var(--card);padding:32px;border-radius:16px;width:100%;max-width:380px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.auth-card p{margin:0}
+.logo{font-weight:700;font-size:1.2rem}.logo.big{font-size:1.7rem}
+input{padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:1rem}
+input:focus{outline:2px solid var(--primary);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:.95rem}
+.btn:hover{border-color:var(--primary)}
+.btn.primary{background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;border:0}
+.btn.ghost{background:transparent}.btn.small{padding:5px 10px;font-size:.85rem}.btn.wide{width:100%;justify-content:center}
+.btn:disabled{opacity:.6;cursor:wait}
+.error{color:var(--high);min-height:1.2em}
+.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:20px;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--border)}
+.tabs{display:flex;gap:4px}
+.tab{background:none;border:0;padding:8px 14px;border-radius:10px;color:var(--muted);cursor:pointer;font-size:.95rem}
+.tab.active{background:rgba(37,99,235,.12);color:var(--primary);font-weight:600}
+.right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.badge{background:var(--high);color:#fff;border-radius:999px;padding:1px 7px;font-size:.75rem;margin-left:4px}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}
+.spacer{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--border);background:var(--card);color:var(--text);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:.9rem}
+.chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 12px;font-size:1rem}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.card-head h3{margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:16px}
+.kpi{display:flex;flex-direction:column;gap:2px}
+.kpi b{font-size:1.7rem;letter-spacing:-.02em}
+.trend.up{color:var(--high)}.trend.down{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:16px}
+.grid2.wide-left{grid-template-columns:2fr 1fr}
+.chart-box{height:300px;position:relative}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;color:var(--muted);padding:4px 10px;cursor:pointer;font-size:.85rem}
+.seg button.on{background:var(--primary);color:#fff}
+.search{padding:6px 10px;font-size:.9rem;width:170px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--border);font-size:.92rem}
+th{color:var(--muted);font-weight:600;cursor:pointer;user-select:none}
+th.num,td.num{text-align:right}
+tbody tr:hover{background:rgba(37,99,235,.06)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:600;text-transform:capitalize}
+.pill.tag{background:rgba(37,99,235,.12);color:var(--primary)}
+.pill.untagged,.pill.sev-medium{background:rgba(245,158,11,.18);color:#b45309}
+[data-theme="dark"] .pill.untagged,[data-theme="dark"] .pill.sev-medium{color:#fbbf24}
+.pill.sev-high{background:rgba(239,68,68,.15);color:var(--high)}
+.pill.sev-low{background:rgba(59,130,246,.15);color:var(--low)}
+.pill.ok{background:rgba(16,185,129,.15);color:#047857}
+.pill.off{background:rgba(245,158,11,.18);color:#b45309}
+.bar-row{margin-bottom:14px}
+.bar-head{display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:4px}
+.bar-track{height:8px;background:var(--border);border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--primary-2));border-radius:999px;transition:width .8s ease}
+.bar-fill.warn{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.finding{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px;border-left:5px solid var(--border)}
+.finding.high{border-left-color:var(--high)}.finding.medium{border-left-color:var(--medium)}.finding.low{border-left-color:var(--low)}
+.f-icon{font-size:1.6rem}.f-body{flex:1}.f-body p{margin:6px 0 4px}.f-top{display:flex;align-items:center;gap:8px}
+.empty{text-align:center;padding:48px 16px;margin-bottom:16px}.empty .big{font-size:3rem}
+.chat{max-width:820px;margin:0 auto}
+.chat-head{display:flex;justify-content:space-between;align-items:center}
+.chat-log{min-height:320px;max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:8px 0}
+.bubble{max-width:85%;padding:10px 14px;border-radius:16px}
+.bubble p{margin:0;white-space:pre-wrap}
+.bubble.user{align-self:flex-end;background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;border-bottom-right-radius:4px}
+.bubble.bot{align-self:flex-start;background:var(--bg);border:1px solid var(--border);border-bottom-left-radius:4px}
+.sources{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.typing span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.suggest{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chat-input{display:flex;gap:8px;margin-top:8px}.chat-input input{flex:1}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:50}
+.toast{padding:10px 14px;border-radius:10px;color:#fff;background:#334155;box-shadow:var(--shadow);max-width:360px;font-size:.9rem}
+.toast.ok{background:#059669}.toast.error{background:#dc2626}
+@media(max-width:900px){.grid2,.grid2.wide-left{grid-template-columns:1fr}.topbar{flex-wrap:wrap}}
 </style>
 </head>
 <body>
-<header>
-  <strong>CloudLens</strong>
-  <button id="logoutBtn" class="hidden">Log out</button>
-</header>
-<main>
-  <p id="msg"></p>
 
-  <section id="loginBox" class="card">
-    <h2>Log in</h2>
-    <input id="email" type="email" placeholder="Email">
-    <input id="password" type="password" placeholder="Password">
-    <button id="loginBtn">Log in</button>
-  </section>
+<div id="authView" class="auth">
+  <div class="auth-card">
+    <div class="logo big">&#9729; CloudLens</div>
+    <p class="muted">Understand your AWS bill, find waste, and ask questions.</p>
+    <input id="email" type="email" placeholder="Email" autocomplete="username">
+    <input id="password" type="password" placeholder="Password (min 8 characters)" autocomplete="current-password">
+    <button id="authBtn" class="btn primary wide">Sign in</button>
+    <p class="muted small"><a href="#" id="authSwitch">Create an account</a></p>
+    <p id="authMsg" class="error"></p>
+  </div>
+</div>
 
-  <section id="appBox" class="hidden">
-    <div class="card">
-      <input id="file" type="file" accept=".csv">
-      <button id="uploadBtn">Upload CSV</button>
-      <span id="status"></span>
-      <br>
-      From <input id="from" type="date"> to <input id="to" type="date">
-      <button id="filterBtn">Apply</button>
+<div id="appView" class="hidden">
+  <header class="topbar">
+    <div class="logo">&#9729; CloudLens</div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="overview">Overview</button>
+      <button class="tab" data-tab="insights">Insights <span id="insightBadge" class="badge hidden"></span></button>
+      <button class="tab" data-tab="assistant">Assistant</button>
+    </nav>
+    <div class="right">
+      <span id="whoami" class="muted small"></span>
+      <button id="themeBtn" class="btn ghost small">Theme</button>
+      <button id="logoutBtn" class="btn ghost small">Log out</button>
     </div>
+  </header>
 
-    <div class="stats">
-      <div class="card">Total cost<b id="total">-</b></div>
-      <div class="card">Records<b id="count">-</b></div>
-      <div class="card">Period<b id="period">-</b></div>
-    </div>
+  <main>
+    <section id="tab-overview" class="tabpane">
+      <div class="toolbar">
+        <div class="chips" id="rangeChips">
+          <button class="chip active" data-range="all">All time</button>
+          <button class="chip" data-range="30">Last 30 days</button>
+          <button class="chip" data-range="7">Last 7 days</button>
+          <button class="chip" data-range="custom">Custom</button>
+        </div>
+        <div id="customRange" class="hidden">
+          <input type="date" id="from"> <input type="date" id="to">
+          <button id="applyRange" class="btn small">Apply</button>
+        </div>
+        <div class="spacer"></div>
+        <label class="btn primary" for="file">Upload CSV</label>
+        <input id="file" type="file" accept=".csv" class="hidden">
+        <button id="resetBtn" class="btn ghost">Reset data</button>
+      </div>
 
-    <div class="grid">
-      <div class="card"><h3>Cost by service</h3><div class="chart-box"><canvas id="byService"></canvas></div></div>
-      <div class="card"><h3>Cost per day</h3><div class="chart-box"><canvas id="byDay"></canvas></div></div>
-    </div>
+      <div id="emptyState" class="card empty hidden">
+        <div class="big">&#128194;</div>
+        <h3 id="emptyTitle">No cost data yet</h3>
+        <p class="muted" id="emptyText">Upload a CSV, or drag and drop a file anywhere on this page.</p>
+      </div>
 
-    <div class="card">
-      <h3>Cost by project tag</h3>
-      <table><thead><tr><th>Tag</th><th>Cost</th></tr></thead><tbody id="projectRows"></tbody></table>
-    </div>
-     
-    <div class="card">
-      <h3>Waste findings</h3>
-      <ul id="findings"></ul>
-    </div>
-        <div class="card">
-      <h3>Ask CloudLens</h3>
-      <input id="question" placeholder="Why did my EC2 cost spike?" style="width:70%">
-      <button id="askBtn">Ask</button>
-      <p id="answer"></p>
-      <small id="sources"></small>
-    </div>
-  </section>
-</main>
+      <div id="dataView">
+        <div class="kpis">
+          <div class="card kpi"><span class="muted">Total spend</span><b id="kTotal">-</b><small id="kPeriod" class="muted"></small></div>
+          <div class="card kpi"><span class="muted">Last 7 days</span><b id="kWeek">-</b><small id="kTrend"></small></div>
+          <div class="card kpi"><span class="muted">Top service</span><b id="kTop">-</b><small id="kTopShare" class="muted"></small></div>
+          <div class="card kpi"><span class="muted">Issues found</span><b id="kIssues">-</b><small id="kIssuesSub" class="muted"></small></div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="card-head"><h3>Daily spend</h3>
+              <div class="seg" id="dayType"><button data-t="line" class="on">Line</button><button data-t="bar">Bar</button></div></div>
+            <div class="chart-box"><canvas id="dayChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Spend by service</h3>
+              <div class="seg" id="svcType"><button data-t="doughnut" class="on">Donut</button><button data-t="bar">Bar</button></div></div>
+            <div class="chart-box"><canvas id="svcChart"></canvas></div>
+            <p class="muted small">Tip: click a service to filter the resource list.</p>
+          </div>
+        </div>
+
+        <div class="grid2 wide-left">
+          <div class="card">
+            <div class="card-head"><h3>Top 10 resources</h3><input id="resSearch" class="search" placeholder="Search..."></div>
+            <div id="svcFilter" class="hidden" style="margin-bottom:8px"></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th data-sort="resource_id">Resource</th><th data-sort="service">Service</th><th>Tag</th><th data-sort="cost" class="num">Cost</th>
+                </tr></thead>
+                <tbody id="resRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card"><h3>Spend by project tag</h3><div id="tagBars"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-insights" class="tabpane hidden">
+      <div class="toolbar">
+        <div class="chips" id="sevChips">
+          <button class="chip active" data-sev="all">All</button>
+          <button class="chip" data-sev="high">High</button>
+          <button class="chip" data-sev="medium">Medium</button>
+          <button class="chip" data-sev="low">Low</button>
+        </div>
+      </div>
+      <div id="findingList"></div>
+    </section>
+
+    <section id="tab-assistant" class="tabpane hidden">
+      <div class="card chat">
+        <div class="chat-head"><h3>Ask CloudLens</h3><span id="aiBadge" class="pill ok hidden"></span></div>
+        <div id="chatLog" class="chat-log"></div>
+        <div class="suggest" id="suggest">
+          <button class="chip">Why did my cost spike?</button>
+          <button class="chip">Which resources are untagged?</button>
+          <button class="chip">How can I reduce my EC2 costs?</button>
+          <button class="chip">What should I fix first?</button>
+        </div>
+        <div class="chat-input">
+          <input id="question" placeholder="Ask about your bill..." maxlength="500">
+          <button id="askBtn" class="btn primary">Send</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toasts"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-const PALETTE = ["#0b6fa4", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6", "#14b8a6", "#6b7280"];
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const money = (v) => "$" + Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-let token = sessionStorage.getItem("token");
+const PALETTE = ["#2563eb", "#06b6d4", "#f59e0b", "#10b981", "#8b5cf6", "#ef4444", "#64748b", "#ec4899"];
+const ICONS = { cost_spike: "\uD83D\uDCC8", untagged_resource: "\uD83C\uDFF7\uFE0F", service_concentration: "\uD83E\uDDE9" };
+const DAY = 86400000;
+
+const state = {
+  token: sessionStorage.getItem("token"),
+  mode: "login",
+  summary: null, findings: [], wasteSummary: { total: 0, high: 0, medium: 0, low: 0 },
+  bounds: null, range: "all", sev: "all", svc: null, sort: { key: "cost", dir: -1 },
+};
 const charts = {};
 
-function showApp(loggedIn) {
-  $("loginBox").classList.toggle("hidden", loggedIn);
-  $("appBox").classList.toggle("hidden", !loggedIn);
-  $("logoutBtn").classList.toggle("hidden", !loggedIn);
+/* ---------- theme ---------- */
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  try { localStorage.setItem("theme", theme); } catch (e) { /* storage may be blocked */ }
+  renderCharts();
 }
+let savedTheme = null;
+try { savedTheme = localStorage.getItem("theme"); } catch (e) { /* ignore */ }
+applyTheme(savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+$("themeBtn").onclick = () =>
+  applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
 
-function setMsg(text) { $("msg").textContent = text; }
-
-function logout() {
-  sessionStorage.removeItem("token");
-  token = null;
-  showApp(false);
+/* ---------- helpers ---------- */
+function toast(text, type = "info") {
+  const el = document.createElement("div");
+  el.className = "toast " + type;
+  el.textContent = text;  // textContent: never put untrusted text into innerHTML
+  $("toasts").appendChild(el);
+  setTimeout(() => el.remove(), 4000);
 }
 
 function errorText(detail, fallback) {
@@ -109,11 +266,11 @@ function errorText(detail, fallback) {
 async function api(path, options = {}) {
   const res = await fetch(path, {
     ...options,
-    headers: { ...(options.headers || {}), Authorization: "Bearer " + token },
+    headers: { ...(options.headers || {}), Authorization: "Bearer " + state.token },
   });
   if (res.status === 401) {
     logout();
-    throw new Error("Session expired, please log in again");
+    throw new Error("Session expired, please sign in again");
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -122,124 +279,495 @@ async function api(path, options = {}) {
   return res.json();
 }
 
-function drawChart(id, type, labels, values) {
-  if (charts[id]) charts[id].destroy();
-  charts[id] = new Chart($(id), {
-    type,
-    data: {
-      labels,
-      datasets: [{
-        data: values,
-        backgroundColor: type === "line" ? "#0b6fa4" : PALETTE,
-        borderColor: "#0b6fa4",
-        tension: 0.2,
-      }],
-    },
-    options: { maintainAspectRatio: false, plugins: { legend: { display: type === "doughnut" } } },
-  });
+function animateNumber(el, target, format) {
+  const start = performance.now(), duration = 600;
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    el.textContent = format(target * (1 - Math.pow(1 - t, 3)));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
-function render(s) {
-  $("total").textContent = money(s.total_cost);
-  $("count").textContent = s.record_count;
-  $("period").textContent = s.date_from ? s.date_from + " to " + s.date_to : "No data";
-
-  drawChart("byService", "doughnut", s.by_service.map((x) => x.service), s.by_service.map((x) => Number(x.cost)));
-  drawChart("byDay", "line", s.by_day.map((x) => x.usage_date), s.by_day.map((x) => Number(x.cost)));
-
-  const tbody = $("projectRows");
-  tbody.replaceChildren();
-  for (const p of s.by_project) {
-    const tr = document.createElement("tr");
-    for (const value of [p.project_tag, money(p.cost)]) {
-      const td = document.createElement("td");
-      td.textContent = value;  // textContent, never innerHTML: CSV data is untrusted
-      tr.appendChild(td);
-    }
-    tbody.appendChild(tr);
-  }
+function cell(text, cls = "") {
+  const td = document.createElement("td");
+  td.textContent = text;
+  if (cls) td.className = cls;
+  return td;
 }
 
-function renderFindings(data) {
-  const ul = $("findings");
-  ul.replaceChildren();
-  if (data.findings.length === 0) {
-    const li = document.createElement("li");
-    li.textContent = "No waste detected";
-    ul.appendChild(li);
-    return;
-  }
-  for (const f of data.findings) {
-    const li = document.createElement("li");
-    li.textContent = "[" + f.severity.toUpperCase() + "] " + f.message;
-    ul.appendChild(li);
-  }
+function tagCell(tag) {
+  const td = document.createElement("td");
+  const span = document.createElement("span");
+  span.className = tag ? "pill tag" : "pill untagged";
+  span.textContent = tag || "untagged";
+  td.appendChild(span);
+  return td;
 }
 
-async function load() {
-  const params = new URLSearchParams();
-  if ($("from").value) params.set("date_from", $("from").value);
-  if ($("to").value) params.set("date_to", $("to").value);
-  try {
-    render(await api("/costs/summary?" + params));
-    renderFindings(await api("/insights/waste?" + params))
-    setMsg("");
-  } catch (e) {
-    setMsg(e.message);
-  }
-}
-
-$("loginBtn").onclick = async () => {
-  const body = new URLSearchParams({ username: $("email").value, password: $("password").value });
-  const res = await fetch("/auth/login", { method: "POST", body });
-  if (!res.ok) { setMsg("Incorrect email or password"); return; }
-  token = (await res.json()).access_token;
-  sessionStorage.setItem("token", token);
-  setMsg("");
-  showApp(true);
-  load();
+/* ---------- sign in / sign out ---------- */
+$("authSwitch").onclick = (e) => {
+  e.preventDefault();
+  state.mode = state.mode === "login" ? "register" : "login";
+  $("authBtn").textContent = state.mode === "login" ? "Sign in" : "Create account";
+  $("authSwitch").textContent = state.mode === "login" ? "Create an account" : "I already have an account";
+  $("authMsg").textContent = "";
 };
 
-$("uploadBtn").onclick = async () => {
-  const file = $("file").files[0];
-  if (!file) { setMsg("Choose a CSV file first"); return; }
+$("authBtn").onclick = async () => {
+  const email = $("email").value.trim(), password = $("password").value;
+  $("authMsg").textContent = "";
+  try {
+    if (state.mode === "register") {
+      const r = await fetch("/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!r.ok) {
+        const b = await r.json().catch(() => ({}));
+        throw new Error(errorText(b.detail, "Could not create the account"));
+      }
+    }
+    const res = await fetch("/auth/login", { method: "POST", body: new URLSearchParams({ username: email, password }) });
+    if (!res.ok) throw new Error("Incorrect email or password");
+    state.token = (await res.json()).access_token;
+    sessionStorage.setItem("token", state.token);
+    await enterApp();
+  } catch (e) {
+    $("authMsg").textContent = e.message;
+  }
+};
+$("password").addEventListener("keydown", (e) => { if (e.key === "Enter") $("authBtn").click(); });
+
+function logout() {
+  sessionStorage.removeItem("token");
+  state.token = null;
+  state.summary = null;
+  $("appView").classList.add("hidden");
+  $("authView").classList.remove("hidden");
+}
+$("logoutBtn").onclick = logout;
+
+async function enterApp() {
+  $("authView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  try {
+    const me = await api("/auth/me");
+    $("whoami").textContent = me.email + " \u00B7 " + me.role;
+  } catch (e) { return; }
+  addBubble("Hi! I can explain your spend and your waste findings. Pick a question below or type your own.", "bot");
+  await refresh(true);
+}
+
+/* ---------- tabs ---------- */
+function switchTab(name) {
+  $$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
+  $$(".tabpane").forEach((p) => p.classList.toggle("hidden", p.id !== "tab-" + name));
+  if (name === "overview") renderCharts();  // charts drawn while hidden need a redraw
+}
+$$(".tab").forEach((t) => (t.onclick = () => switchTab(t.dataset.tab)));
+
+/* ---------- date range ---------- */
+function rangeParams() {
+  const p = new URLSearchParams();
+  if (state.range === "custom") {
+    if ($("from").value) p.set("date_from", $("from").value);
+    if ($("to").value) p.set("date_to", $("to").value);
+  } else if (state.range !== "all" && state.bounds && state.bounds.date_to) {
+    // Presets count back from the newest date in the data, not from today
+    const end = new Date(state.bounds.date_to + "T00:00:00Z");
+    const start = new Date(end.getTime() - (Number(state.range) - 1) * DAY);
+    p.set("date_from", start.toISOString().slice(0, 10));
+    p.set("date_to", state.bounds.date_to);
+  }
+  return p;
+}
+
+$("rangeChips").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  $$(".chip", $("rangeChips")).forEach((x) => x.classList.remove("active"));
+  b.classList.add("active");
+  state.range = b.dataset.range;
+  $("customRange").classList.toggle("hidden", state.range !== "custom");
+  if (state.range !== "custom") refresh();
+});
+$("applyRange").onclick = () => refresh();
+
+/* ---------- loading data ---------- */
+async function refresh(updateBounds = false) {
+  try {
+    if (updateBounds || !state.bounds) {
+      const all = await api("/costs/summary");
+      state.bounds = { date_from: all.date_from, date_to: all.date_to };
+    }
+    const query = rangeParams().toString();
+    const q = query ? "?" + query : "";
+    const [summary, waste] = await Promise.all([api("/costs/summary" + q), api("/insights/waste" + q)]);
+    state.summary = summary;
+    state.findings = waste.findings;
+    state.wasteSummary = waste.summary;
+    render();
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
+function render() {
+  const empty = state.summary.record_count === 0;
+  $("emptyState").classList.toggle("hidden", !empty);
+  $("dataView").classList.toggle("hidden", empty);
+  if (empty) {
+    const noData = !state.bounds || !state.bounds.date_from;
+    $("emptyTitle").textContent = noData ? "No cost data yet" : "No data in this date range";
+    $("emptyText").textContent = noData
+      ? "Upload a CSV, or drag and drop a file anywhere on this page."
+      : "Try a wider range, or choose All time.";
+  } else {
+    renderKpis(); renderCharts(); renderResources(); renderTags();
+  }
+  renderFindings();
+}
+
+/* ---------- KPI cards ---------- */
+function renderKpis() {
+  const s = state.summary, w = state.wasteSummary;
+  animateNumber($("kTotal"), Number(s.total_cost), money);
+  $("kPeriod").textContent = s.date_from ? s.date_from + " \u2192 " + s.date_to : "";
+
+  const days = s.by_day.map((d) => ({ t: new Date(d.usage_date + "T00:00:00Z").getTime(), c: Number(d.cost) }));
+  const end = Math.max(...days.map((d) => d.t));
+  const sumBetween = (from, to) => days.filter((d) => d.t >= from && d.t <= to).reduce((a, d) => a + d.c, 0);
+  const last7 = sumBetween(end - 6 * DAY, end), prev7 = sumBetween(end - 13 * DAY, end - 7 * DAY);
+  animateNumber($("kWeek"), last7, money);
+  const trend = $("kTrend");
+  if (prev7 > 0) {
+    const pct = ((last7 - prev7) / prev7) * 100;
+    trend.textContent = (pct >= 0 ? "\u25B2 " : "\u25BC ") + Math.abs(pct).toFixed(0) + "% vs previous 7 days";
+    trend.className = pct > 0 ? "trend up" : "trend down";
+  } else {
+    trend.textContent = "Not enough history to compare";
+    trend.className = "muted";
+  }
+
+  const top = s.by_service[0], total = Number(s.total_cost) || 1;
+  $("kTop").textContent = top.service;
+  $("kTopShare").textContent = money(top.cost) + " \u00B7 " + ((Number(top.cost) / total) * 100).toFixed(0) + "% of spend";
+  animateNumber($("kIssues"), w.total, (v) => String(Math.round(v)));
+  $("kIssuesSub").textContent = w.high + " high \u00B7 " + w.medium + " medium \u00B7 " + w.low + " low";
+}
+
+/* ---------- charts ---------- */
+function destroyChart(key) {
+  if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+}
+
+function renderCharts() {
+  if (!state.summary || state.summary.record_count === 0) return;
+  const s = state.summary;
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  const grid = dark ? "rgba(148,163,184,.15)" : "rgba(15,23,42,.06)";
+  Chart.defaults.color = dark ? "#cbd5e1" : "#475569";
+  Chart.defaults.font.family = "system-ui, sans-serif";
+  const dollars = (v) => "$" + v;
+
+  // Daily spend
+  destroyChart("day");
+  const dayType = $("dayType").querySelector(".on").dataset.t;
+  const ctx = $("dayChart").getContext("2d");
+  const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+  gradient.addColorStop(0, "rgba(37,99,235,.35)");
+  gradient.addColorStop(1, "rgba(37,99,235,0)");
+  charts.day = new Chart(ctx, {
+    type: dayType,
+    data: {
+      labels: s.by_day.map((d) => d.usage_date),
+      datasets: [{
+        label: "Daily spend", data: s.by_day.map((d) => Number(d.cost)),
+        borderColor: "#2563eb", backgroundColor: dayType === "line" ? gradient : "#2563eb",
+        fill: dayType === "line", tension: 0.3, pointRadius: 0, pointHoverRadius: 5, borderRadius: 4,
+      }],
+    },
+    options: {
+      maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (i) => money(i.parsed.y) } } },
+      scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { grid: { color: grid }, ticks: { callback: dollars }, beginAtZero: true } },
+    },
+  });
+
+  // Spend by service (click a slice or bar to filter the table)
+  destroyChart("svc");
+  const svcType = $("svcType").querySelector(".on").dataset.t, donut = svcType === "doughnut";
+  const labels = s.by_service.map((x) => x.service), values = s.by_service.map((x) => Number(x.cost));
+  const colors = labels.map((name, i) => {
+    const base = PALETTE[i % PALETTE.length];
+    return state.svc && name !== state.svc ? base + "55" : base;  // dim the unselected ones
+  });
+  charts.svc = new Chart($("svcChart"), {
+    type: svcType,
+    data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0, borderRadius: donut ? 0 : 4 }] },
+    options: {
+      maintainAspectRatio: false, indexAxis: donut ? undefined : "y", cutout: donut ? "62%" : undefined,
+      plugins: {
+        legend: { display: donut, position: "right" },
+        tooltip: { callbacks: { label: (i) => i.label + ": " + money(donut ? i.parsed : i.parsed.x) } },
+      },
+      scales: donut ? {} : { x: { grid: { color: grid }, ticks: { callback: dollars } }, y: { grid: { display: false } } },
+      onClick: (evt, els) => {
+        if (!els.length) return;
+        const name = labels[els[0].index];
+        state.svc = state.svc === name ? null : name;
+        renderCharts(); renderResources();
+      },
+      onHover: (evt, els) => { evt.native.target.style.cursor = els.length ? "pointer" : "default"; },
+    },
+  });
+}
+$$(".seg").forEach((seg) =>
+  seg.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    $$("button", seg).forEach((x) => x.classList.remove("on"));
+    b.classList.add("on");
+    renderCharts();
+  })
+);
+
+/* ---------- resource table and tag bars ---------- */
+function renderResources() {
+  const s = state.summary;
+  if (!s) return;
+  const q = $("resSearch").value.trim().toLowerCase();
+  const rows = (s.by_resource || []).filter(
+    (r) => (!state.svc || r.service === state.svc) &&
+           (!q || (r.resource_id + " " + r.service + " " + (r.project_tag || "")).toLowerCase().includes(q))
+  );
+  const { key, dir } = state.sort;
+  rows.sort((a, b) => key === "cost"
+    ? (Number(a.cost) - Number(b.cost)) * dir
+    : String(a[key]).localeCompare(String(b[key])) * dir);
+
+  const body = $("resRows");
+  body.replaceChildren();
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    const td = cell("No matching resources", "muted center");
+    td.colSpan = 4;
+    tr.appendChild(td);
+    body.appendChild(tr);
+  }
+  for (const r of rows) {
+    const tr = document.createElement("tr");
+    tr.append(cell(r.resource_id, "mono"), cell(r.service), tagCell(r.project_tag), cell(money(r.cost), "num"));
+    body.appendChild(tr);
+  }
+
+  const filter = $("svcFilter");
+  filter.replaceChildren();
+  filter.classList.toggle("hidden", !state.svc);
+  if (state.svc) {
+    const chip = document.createElement("button");
+    chip.className = "chip active";
+    chip.textContent = "Service: " + state.svc + "  \u2715";
+    chip.onclick = () => { state.svc = null; renderCharts(); renderResources(); };
+    filter.appendChild(chip);
+  }
+}
+$("resSearch").addEventListener("input", renderResources);
+$$("th[data-sort]").forEach((th) =>
+  (th.onclick = () => {
+    const k = th.dataset.sort;
+    state.sort = { key: k, dir: state.sort.key === k ? -state.sort.dir : k === "cost" ? -1 : 1 };
+    renderResources();
+  })
+);
+
+function renderTags() {
+  const s = state.summary, box = $("tagBars"), total = Number(s.total_cost) || 1;
+  box.replaceChildren();
+  for (const p of s.by_project) {
+    const row = document.createElement("div");
+    row.className = "bar-row";
+    const head = document.createElement("div");
+    head.className = "bar-head";
+    const name = document.createElement("span");
+    name.textContent = p.project_tag;
+    const value = document.createElement("span");
+    value.className = "muted";
+    value.textContent = money(p.cost);
+    head.append(name, value);
+    const track = document.createElement("div");
+    track.className = "bar-track";
+    const fill = document.createElement("div");
+    fill.className = "bar-fill" + (p.project_tag === "untagged" ? " warn" : "");
+    track.appendChild(fill);
+    row.append(head, track);
+    box.appendChild(row);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      fill.style.width = ((Number(p.cost) / total) * 100).toFixed(1) + "%";
+    }));
+  }
+}
+
+/* ---------- findings ---------- */
+function renderFindings() {
+  const list = $("findingList"), w = state.wasteSummary;
+  list.replaceChildren();
+  $("insightBadge").textContent = w.total;
+  $("insightBadge").classList.toggle("hidden", w.total === 0);
+
+  const items = state.findings.filter((f) => state.sev === "all" || f.severity === state.sev);
+  if (!items.length) {
+    const p = document.createElement("p");
+    p.className = "muted center card";
+    p.textContent = state.findings.length ? "No findings with this severity." : "No waste detected.";
+    list.appendChild(p);
+    return;
+  }
+  for (const f of items) {
+    const card = document.createElement("div");
+    card.className = "card finding " + f.severity;
+    const icon = document.createElement("div");
+    icon.className = "f-icon";
+    icon.textContent = ICONS[f.type] || "\u26A0\uFE0F";
+    const body = document.createElement("div");
+    body.className = "f-body";
+    const top = document.createElement("div");
+    top.className = "f-top";
+    const pill = document.createElement("span");
+    pill.className = "pill sev-" + f.severity;
+    pill.textContent = f.severity;
+    const kind = document.createElement("span");
+    kind.className = "muted small";
+    kind.textContent = f.type.replaceAll("_", " ");
+    top.append(pill, kind);
+    const msg = document.createElement("p");
+    msg.textContent = f.message;
+    const impact = document.createElement("small");
+    impact.className = "muted";
+    impact.textContent = "Cost affected: " + money(f.cost_impact);
+    body.append(top, msg, impact);
+    const ask = document.createElement("button");
+    ask.className = "btn ghost small";
+    ask.textContent = "Ask AI";
+    ask.onclick = () => { switchTab("assistant"); sendQuestion("Explain this finding: " + f.message.slice(0, 400)); };
+    card.append(icon, body, ask);
+    list.appendChild(card);
+  }
+}
+$("sevChips").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  $$(".chip", $("sevChips")).forEach((x) => x.classList.remove("active"));
+  b.classList.add("active");
+  state.sev = b.dataset.sev;
+  renderFindings();
+});
+
+/* ---------- upload and reset ---------- */
+async function uploadFile(file) {
+  if (!file) return;
   const form = new FormData();
   form.append("file", file);
   try {
     const r = await api("/costs/upload", { method: "POST", body: form });
-    $("status").textContent = r.rows_imported + " rows imported";
-    await load();
+    toast(r.rows_imported + " rows imported (" + money(r.total_cost) + ")", "ok");
+    await refresh(true);
   } catch (e) {
-    $("status").textContent = "";
-    setMsg(e.message);
+    toast(e.message, "error");
+  }
+}
+$("file").onchange = (e) => { uploadFile(e.target.files[0]); e.target.value = ""; };
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => {
+  e.preventDefault();
+  if (state.token) uploadFile(e.dataTransfer.files[0]);
+});
+
+$("resetBtn").onclick = async () => {
+  if (!confirm("Delete all of your uploaded cost data?")) return;
+  try {
+    const r = await api("/costs", { method: "DELETE" });
+    toast(r.deleted + " rows deleted", "ok");
+    await refresh(true);
+  } catch (e) {
+    toast(e.message, "error");
   }
 };
-$("askBtn").onclick = async () => {
-  const question = $("question").value.trim();
-  if (question.length < 3) { setMsg("Type a question first"); return; }
+
+/* ---------- assistant ---------- */
+function addBubble(text, who, sources) {
+  const bubble = document.createElement("div");
+  bubble.className = "bubble " + who;
+  const p = document.createElement("p");
+  p.textContent = text;
+  bubble.appendChild(p);
+  if (sources && sources.length) {
+    const box = document.createElement("div");
+    box.className = "sources";
+    for (const name of sources) {
+      const chip = document.createElement("span");
+      chip.className = "pill tag";
+      chip.textContent = name;
+      box.appendChild(chip);
+    }
+    bubble.appendChild(box);
+  }
+  $("chatLog").appendChild(bubble);
+  $("chatLog").scrollTop = $("chatLog").scrollHeight;
+  return bubble;
+}
+
+function addTyping() {
+  const bubble = document.createElement("div");
+  bubble.className = "bubble bot typing";
+  bubble.append(document.createElement("span"), document.createElement("span"), document.createElement("span"));
+  $("chatLog").appendChild(bubble);
+  $("chatLog").scrollTop = $("chatLog").scrollHeight;
+  return bubble;
+}
+
+function setAiBadge(online) {
+  const badge = $("aiBadge");
+  badge.classList.remove("hidden");
+  badge.className = "pill " + (online ? "ok" : "off");
+  badge.textContent = online ? "AI online" : "AI offline - showing findings only";
+}
+
+async function sendQuestion(text) {
+  const question = (text || $("question").value).trim().slice(0, 500);
+  if (question.length < 3) { toast("Type a longer question", "error"); return; }
+  $("question").value = "";
+  $("suggest").classList.add("hidden");
+  addBubble(question, "user");
+  const typing = addTyping();
   $("askBtn").disabled = true;
-  $("answer").textContent = "Thinking...";
-  $("sources").textContent = "";
   try {
     const r = await api("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question }),
     });
-    $("answer").textContent = r.answer;
-    $("sources").textContent = r.sources.length ? "Based on: " + r.sources.join("; ") : "";
-    setMsg("");
+    typing.remove();
+    addBubble(r.answer, "bot", r.sources);
+    setAiBadge(r.ai_available);
   } catch (e) {
-    $("answer").textContent = "";
-    setMsg(e.message);
+    typing.remove();
+    addBubble("Sorry, something went wrong: " + e.message, "bot");
   } finally {
     $("askBtn").disabled = false;
   }
-};
-$("filterBtn").onclick = load;
-$("logoutBtn").onclick = logout;
+}
+$("askBtn").onclick = () => sendQuestion();
+$("question").addEventListener("keydown", (e) => { if (e.key === "Enter") sendQuestion(); });
+$("suggest").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip");
+  if (b) sendQuestion(b.textContent);
+});
 
-if (token) { showApp(true); load(); }
+/* ---------- start ---------- */
+if (state.token) enterApp();
 </script>
 </body>
 </html>

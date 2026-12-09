@@ -77,3 +77,28 @@ def test_dashboard_page_is_served(client):
     res = client.get("/dashboard")
     assert res.status_code == 200
     assert "CloudLens" in res.text
+
+def test_summary_top_resources(client, auth_headers):
+    upload(client, auth_headers)
+    body = client.get("/costs/summary", headers=auth_headers).json()
+    resources = body["by_resource"]
+    assert resources[0]["resource_id"] == "i-001"
+    assert Decimal(resources[0]["cost"]) == Decimal("10.50")
+    assert resources[0]["project_tag"] == "web-app"
+    assert resources[1]["project_tag"] is None
+
+
+def test_summary_resources_limited_to_ten(client, auth_headers):
+    header = "date,service,region,resource_id,cost_usd,project_tag\n"
+    rows = "".join(
+        f"2026-11-01,Amazon EC2,ap-south-1,i-{n:03d},{n + 1}.00,web\n" for n in range(15)
+    )
+    upload(client, auth_headers, header + rows)
+    resources = client.get("/costs/summary", headers=auth_headers).json()["by_resource"]
+    assert len(resources) == 10
+    assert Decimal(resources[0]["cost"]) == Decimal("15.00")
+
+def test_chart_library_is_served_locally(client):
+    res = client.get("/static/chart.umd.min.js")
+    assert res.status_code == 200
+    assert len(res.content) > 50_000

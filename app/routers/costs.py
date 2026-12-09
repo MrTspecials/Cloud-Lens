@@ -9,6 +9,7 @@ from ..database import get_db
 from ..deps import get_current_user
 from ..models import CostRecord, User
 from ..schemas import CostRecordOut, CostSummary, UploadResult
+from ..filters import cost_filters
 
 router = APIRouter(prefix="/costs", tags=["costs"])
 
@@ -77,14 +78,7 @@ def cost_summary(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    if date_from and date_to and date_from > date_to:
-        raise HTTPException(status_code=400, detail="date_from must not be after date_to")
-
-    filters = [CostRecord.user_id == user.id]
-    if date_from:
-        filters.append(CostRecord.usage_date >= date_from)
-    if date_to:
-        filters.append(CostRecord.usage_date <= date_to)
+    filters = cost_filters(user.id, date_from, date_to)
 
     total, count, first, last = db.execute(
         select(
@@ -115,6 +109,19 @@ def cost_summary(
         select(tag, cost_sum).where(*filters).group_by(tag).order_by(cost_sum.desc())
     ).all()
 
+    by_resource = db.execute(
+        select(
+            CostRecord.resource_id,
+            CostRecord.service,
+            func.min(CostRecord.project_tag),
+            cost_sum,
+        )
+        .where(*filters)
+        .group_by(CostRecord.resource_id, CostRecord.service)
+        .order_by(cost_sum.desc())
+        .limit(10)
+    ).all()
+
     return CostSummary(
         total_cost=total,
         record_count=count,
@@ -123,4 +130,8 @@ def cost_summary(
         by_service=[{"service": s, "cost": c} for s, c in by_service],
         by_day=[{"usage_date": d, "cost": c} for d, c in by_day],
         by_project=[{"project_tag": t, "cost": c} for t, c in by_project],
+        by_resource=[
+            {"resource_id": r, "service": s, "project_tag": t, "cost": c}
+            for r, s, t, c in by_resource
+        ],
     )

@@ -55,7 +55,11 @@ class ProjectCost(BaseModel):
     project_tag: str
     cost: Decimal
 
-
+class ResourceCost(BaseModel):
+    resource_id: str
+    service: str
+    project_tag: str | None
+    cost: Decimal
 class CostSummary(BaseModel):
     total_cost: Decimal
     record_count: int
@@ -64,6 +68,7 @@ class CostSummary(BaseModel):
     by_service: list[ServiceCost]
     by_day: list[DayCost]
     by_project: list[ProjectCost]
+    by_resource: list[ResourceCost]
 
 class Insight(BaseModel):
     type: str
